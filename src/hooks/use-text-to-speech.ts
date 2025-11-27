@@ -11,9 +11,12 @@ export function useTextToSpeech() {
   }, []);
 
   const speak = useCallback((text: string, onEnd?: () => void) => {
-    if (!hasSupport) return;
+    if (!hasSupport || !text) return;
 
-    // Cancel any ongoing speech to prevent conflicts
+    // A common fix for a bug in some browsers where speech synthesis gets stuck.
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
