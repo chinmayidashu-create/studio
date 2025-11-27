@@ -11,7 +11,10 @@ export function useTextToSpeech() {
   }, []);
 
   const speak = useCallback((text: string, onEnd?: () => void) => {
-    if (!hasSupport || isSpeaking) return;
+    if (!hasSupport) return;
+
+    // Cancel any ongoing speech to prevent conflicts
+    window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.onstart = () => setIsSpeaking(true);
@@ -25,7 +28,7 @@ export function useTextToSpeech() {
     };
 
     window.speechSynthesis.speak(utterance);
-  }, [hasSupport, isSpeaking]);
+  }, [hasSupport]);
 
   const cancel = useCallback(() => {
     if (!hasSupport) return;
