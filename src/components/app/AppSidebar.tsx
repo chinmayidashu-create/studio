@@ -42,14 +42,16 @@ export function AppSidebar() {
           {menuItems.map(({ href, label, icon: Icon }) => (
             <SidebarMenuItem key={href}>
               <SidebarMenuButton
-                as={Link}
+                asChild
                 href={href}
                 isActive={pathname === href}
                 tooltip={label}
                 className="justify-start"
               >
-                <Icon className="h-5 w-5" />
-                <span>{label}</span>
+                <Link href={href}>
+                  <Icon className="h-5 w-5" />
+                  <span>{label}</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
