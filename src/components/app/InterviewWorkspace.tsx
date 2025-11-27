@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Mic, Pause, Play, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,10 +28,12 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
   const [feedback, setFeedback] = useState<Evaluation | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   
+  const handleTranscriptChange = useCallback((newTranscript: string) => {
+    setUserAnswer(prev => prev + newTranscript);
+  }, []);
+
   const { isListening, transcript, startListening, stopListening, error: sttError } = useSpeechToText({
-    onTranscriptChange: (newTranscript) => {
-      setUserAnswer(prev => prev + newTranscript);
-    }
+    onTranscriptChange: handleTranscriptChange
   });
   const { speak, isSpeaking, cancel: cancelSpeech } = useTextToSpeech();
 
