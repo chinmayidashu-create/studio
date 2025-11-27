@@ -45,13 +45,14 @@ export function useSpeechToText(options?: UseSpeechToTextOptions) {
       
       // We only want to update the final transcript when it's final
       if (finalTranscript) {
-        setTranscript(prev => prev + finalTranscript);
         onTranscriptChangeRef.current?.(finalTranscript);
       }
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-      if (event.error !== 'no-speech' && event.error !== 'aborted') {
+      if (event.error === 'not-allowed') {
+        setError('Microphone permission denied. Please allow microphone access in your browser settings.');
+      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
         setError(`Speech recognition error: ${event.error}`);
       }
       setIsListening(false);
@@ -75,9 +76,14 @@ export function useSpeechToText(options?: UseSpeechToTextOptions) {
       try {
         recognitionRef.current.start();
         setIsListening(true);
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error starting speech recognition:', err);
-        setError('Could not start speech recognition.');
+        // Catch specific startup errors, like not-allowed if it's thrown here
+        if (err.name === 'NotAllowedError') {
+          setError('Microphone permission denied. Please allow microphone access in your browser settings.');
+        } else {
+          setError('Could not start speech recognition.');
+        }
         setIsListening(false);
       }
     }
