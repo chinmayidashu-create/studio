@@ -48,8 +48,8 @@ export default function HistoryPage() {
       </div>
       <div className="space-y-4">
         {history.map((session) => (
-          <Link href={`/history/${session.id}`} key={session.id} passHref>
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <Link href={`/history/${session.id}`} key={session.id} className="block hover:shadow-md transition-shadow cursor-pointer rounded-lg">
+            <Card>
               <CardContent className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="p-3 bg-primary/10 rounded-lg">
