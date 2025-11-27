@@ -19,18 +19,21 @@ export function useTextToSpeech() {
     }
     window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      onEnd?.();
-    };
-    utterance.onerror = (event) => {
-      console.error('SpeechSynthesis Error', event);
-      setIsSpeaking(false);
-    };
+    // Add a small delay to allow the speech synthesis to reset
+    setTimeout(() => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        onEnd?.();
+      };
+      utterance.onerror = (event) => {
+        console.error('SpeechSynthesis Error', event);
+        setIsSpeaking(false);
+      };
 
-    window.speechSynthesis.speak(utterance);
+      window.speechSynthesis.speak(utterance);
+    }, 100);
   }, [hasSupport]);
 
   const cancel = useCallback(() => {
