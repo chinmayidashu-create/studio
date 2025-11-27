@@ -14,15 +14,15 @@ const AnalyzeResumeInputSchema = z.object({
   resumeDataUri: z
     .string()
     .describe(
-      "The resume data, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "A URI of the resume data, which must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
 });
 export type AnalyzeResumeInput = z.infer<typeof AnalyzeResumeInputSchema>;
 
 const AnalyzeResumeOutputSchema = z.object({
   skills: z.array(z.string()).describe('A list of skills extracted from the resume.'),
-  experience: z.string().describe('A summary of the candidate\s experience.'),
-  education: z.string().describe('A summary of the candidate\s education.'),
+  experience: z.string().describe('A summary of the candidate\'s experience.'),
+  education: z.string().describe('A summary of the candidate\'s education.'),
 });
 export type AnalyzeResumeOutput = z.infer<typeof AnalyzeResumeOutputSchema>;
 
@@ -36,7 +36,7 @@ const resumeAnalysisPrompt = ai.definePrompt({
   output: {schema: AnalyzeResumeOutputSchema},
   prompt: `You are an expert resume analyzer. Extract the skills, experience, and education from the following resume.  Return the skills as a list of strings, and the experience and education as strings.
 
-Resume: {{resumeDataUri}}`,
+Resume: {{media url=resumeDataUri}}`,
 });
 
 const analyzeResumeFlow = ai.defineFlow(

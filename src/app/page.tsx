@@ -35,7 +35,7 @@ export default function NewInterviewPage() {
     }
   };
 
-  const fileToText = (file: File): Promise<string> => {
+  const fileToDataUri = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -48,9 +48,29 @@ export default function NewInterviewPage() {
       reader.onerror = () => {
         reject(new Error("Error reading file"));
       };
-      reader.readAsText(file);
+      reader.readAsDataURL(file);
     });
   };
+
+  const fileToText = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          // Here we get ArrayBuffer, convert it to string
+          const textDecoder = new TextDecoder();
+          resolve(textDecoder.decode(event.target.result as ArrayBuffer));
+        } else {
+          reject(new Error("Failed to read file as text"));
+        }
+      };
+      reader.onerror = () => {
+        reject(new Error("Error reading file"));
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  };
+
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -66,8 +86,11 @@ export default function NewInterviewPage() {
     setIsLoading(true);
 
     try {
-      const resumeText = await fileToText(resumeFile);
-      const result = await startInterviewAction(resumeText);
+      const resumeDataUri = await fileToDataUri(resumeFile);
+      // We still need the text for storing in the session
+      const resumeText = await fileToText(resumeFile); 
+      
+      const result = await startInterviewAction(resumeDataUri);
       
       if (result) {
         const interviewId = createInterview(resumeText, [

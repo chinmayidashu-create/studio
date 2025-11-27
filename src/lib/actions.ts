@@ -1,16 +1,18 @@
 'use server';
 
+import { analyzeResume } from '@/ai/flows/resume-analysis-for-question-generation';
 import { generatePersonalizedQuestions } from '@/ai/flows/generate-personalized-interview-questions';
 import type { EvaluateCandidateResponseInput } from '@/ai/flows/evaluate-candidate-response';
 import { evaluateCandidateResponse } from '@/ai/flows/evaluate-candidate-response';
 
-export async function startInterviewAction(resumeText: string) {
+export async function startInterviewAction(resumeDataUri: string) {
   try {
-    const questions = await generatePersonalizedQuestions({ resumeText });
+    const analysis = await analyzeResume({ resumeDataUri });
+    const resumeTextForQuestions = `Skills: ${analysis.skills.join(', ')}\nExperience: ${analysis.experience}\nEducation: ${analysis.education}`;
+    const questions = await generatePersonalizedQuestions({ resumeText: resumeTextForQuestions });
     return questions;
   } catch (error) {
-    console.error('Error generating personalized questions:', error);
-    // Return a default set of questions or handle the error as appropriate
+    console.error('Error in startInterviewAction:', error);
     return {
       technicalQuestions: [
         'Can you tell me about a challenging technical project you worked on?',
