@@ -17,8 +17,12 @@ export function useSpeechToText(options?: UseSpeechToTextOptions) {
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
+
+  // Use a ref to hold the latest onTranscriptChange callback
+  const onTranscriptChangeRef = useRef(options?.onTranscriptChange);
+  useEffect(() => {
+    onTranscriptChangeRef.current = options?.onTranscriptChange;
+  });
 
   useEffect(() => {
     if (!SpeechRecognition) {
@@ -27,79 +31,72 @@ export function useSpeechToText(options?: UseSpeechToTextOptions) {
     }
 
     const recognition = new SpeechRecognition();
-    recognition.continuous = true;
+    recognition.continuous = false; // Stop recognition after a pause
     recognition.interimResults = true;
     recognition.lang = 'en-US';
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
       let finalTranscript = '';
+      let interimTranscript = '';
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
           finalTranscript += event.results[i][0].transcript;
+        } else {
+          interimTranscript += event.results[i][0].transcript;
         }
       }
-      setTranscript(prev => prev + finalTranscript);
-      if (optionsRef.current?.onTranscriptChange && finalTranscript) {
-        optionsRef.current.onTranscriptChange(finalTranscript);
+      
+      // We only want to update the final transcript when it's final
+      if (finalTranscript) {
+        setTranscript(prev => prev + finalTranscript);
+        onTranscriptChangeRef.current?.(finalTranscript);
       }
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-      setError(`Speech recognition error: ${event.error}`);
+      if (event.error !== 'no-speech') {
+        setError(`Speech recognition error: ${event.error}`);
+      }
       setIsListening(false);
     };
     
     recognition.onend = () => {
-      // The onend event can be triggered by the user calling stopListening()
-      // or by the browser itself. We only want to restart it if the user
-      // hasn't explicitly stopped it. We check the ref here because the
-      // isListening state might not be updated yet.
-      if (recognitionRef.current && (recognitionRef.current as any).__isListening) {
-        try {
-            recognition.start();
-        } catch(e) {
-            // Already started
-        }
-      } else {
-        setIsListening(false);
-      }
+      setIsListening(false);
     };
 
     recognitionRef.current = recognition;
 
     return () => {
-      (recognitionRef.current as any).__isListening = false;
       recognition.stop();
     };
   }, []);
 
-  const startListening = () => {
+  const startListening = useCallback(() => {
     if (recognitionRef.current && !isListening) {
-      setTranscript('');
+      setTranscript(''); // Clear previous transcript for a new recording session
       setError(null);
       try {
-        (recognitionRef.current as any).__isListening = true;
         recognitionRef.current.start();
         setIsListening(true);
       } catch (err) {
         console.error('Error starting speech recognition:', err);
         setError('Could not start speech recognition.');
-        (recognitionRef.current as any).__isListening = false;
+        setIsListening(false);
       }
     }
-  };
+  }, [isListening]);
 
-  const stopListening = () => {
+  const stopListening = useCallback(() => {
     if (recognitionRef.current && isListening) {
       try {
-        (recognitionRef.current as any).__isListening = false;
         recognitionRef.current.stop();
         setIsListening(false);
-      } catch (err) {
+      } catch (err)
+        {
         console.error('Error stopping speech recognition:', err);
       }
     }
-  };
+  }, [isListening]);
 
-  return { isListening, transcript, error, startListening, stopListening, hasSupport: !!SpeechRecognition };
+  return { isListening, transcript, error, startListening, stopListening, hasSupport: !!SpeechRecognition, setTranscript };
 }

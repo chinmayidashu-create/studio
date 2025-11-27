@@ -29,10 +29,10 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
   const [isEvaluating, setIsEvaluating] = useState(false);
   
   const handleTranscriptChange = useCallback((newTranscript: string) => {
-    setUserAnswer(prev => prev + newTranscript);
+    setUserAnswer(prev => (prev + ' ' + newTranscript).trim());
   }, []);
 
-  const { isListening, transcript, startListening, stopListening, error: sttError } = useSpeechToText({
+  const { isListening, startListening, stopListening, error: sttError, setTranscript: setSttTranscript } = useSpeechToText({
     onTranscriptChange: handleTranscriptChange
   });
   const { speak, isSpeaking, cancel: cancelSpeech } = useTextToSpeech();
@@ -52,7 +52,8 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
       speak(`Question ${currentQuestionIndex + 1}. ${currentQuestion.text}`);
     }
     return () => cancelSpeech();
-  }, [currentQuestionIndex, currentQuestion, speak, cancelSpeech]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentQuestionIndex, currentQuestion, speak]); // cancelSpeech is stable
 
   const handleGetFeedback = async () => {
     if (userAnswer.trim().length < 10) {
@@ -86,6 +87,7 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
     } else {
       setCurrentQuestionIndex(prev => prev + 1);
       setUserAnswer('');
+      setSttTranscript('');
       setFeedback(null);
     }
   };

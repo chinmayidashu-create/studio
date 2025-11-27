@@ -34,8 +34,8 @@ export function useInterviewStore() {
     const storage = getLocalStorage();
     if (storage) {
       storage.setItem(INTERVIEWS_KEY, JSON.stringify(newSessions));
-      setSessions(newSessions);
     }
+    setSessions(newSessions);
   }, []);
 
   const createInterview = (resumeText: string, questions: Question[]): string => {
@@ -53,9 +53,10 @@ export function useInterviewStore() {
     return id;
   };
 
-  const getInterview = (id: string): InterviewSession | undefined => {
+  const getInterview = useCallback((id: string): InterviewSession | undefined => {
     return sessions[id];
-  };
+  }, [sessions]);
+
 
   const updateInterview = (id: string, updatedData: Partial<InterviewSession>) => {
     const session = sessions[id];
@@ -74,11 +75,11 @@ export function useInterviewStore() {
     }
   };
 
-  const getInterviewHistory = (): InterviewSession[] => {
+  const getInterviewHistory = useCallback((): InterviewSession[] => {
     return Object.values(sessions)
       .filter(session => session.status === 'completed')
       .sort((a, b) => b.date - a.date);
-  };
+  }, [sessions]);
 
   return {
     createInterview,
