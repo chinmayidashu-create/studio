@@ -7,7 +7,7 @@ import type { InterviewSession } from '@/lib/types';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Accordion,
   AccordionContent,
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/accordion';
 import { FeedbackCard } from '@/components/app/FeedbackCard';
 import Link from 'next/link';
+import { SuggestedAnswerCard } from '@/components/app/SuggestedAnswerCard';
 
 export default function HistoryDetailPage() {
   const params = useParams();
@@ -71,7 +72,7 @@ export default function HistoryDetailPage() {
         </p>
       </div>
 
-      <Accordion type="single" collapsible className="w-full space-y-4">
+      <Accordion type="single" collapsible className="w-full space-y-4" defaultValue="item-0">
         {session.answers.map((answer, index) => (
           <AccordionItem value={`item-${index}`} key={index} className="border rounded-lg bg-card">
             <AccordionTrigger className="p-4 text-left hover:no-underline">
@@ -89,6 +90,7 @@ export default function HistoryDetailPage() {
                     <p className="text-muted-foreground italic">"{answer.transcript}"</p>
                   </CardContent>
                 </Card>
+                {answer.suggestedAnswer && <SuggestedAnswerCard answer={answer.suggestedAnswer} />}
                 {answer.evaluation && <FeedbackCard evaluation={answer.evaluation} />}
               </div>
             </AccordionContent>

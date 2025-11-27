@@ -4,6 +4,10 @@ import { analyzeResume } from '@/ai/flows/resume-analysis-for-question-generatio
 import { generatePersonalizedQuestions } from '@/ai/flows/generate-personalized-interview-questions';
 import type { EvaluateCandidateResponseInput } from '@/ai/flows/evaluate-candidate-response';
 import { evaluateCandidateResponse } from '@/ai/flows/evaluate-candidate-response';
+import {
+  generateSuggestedAnswer,
+  type GenerateSuggestedAnswerInput,
+} from '@/ai/flows/generate-suggested-answer';
 
 export async function startInterviewAction(resumeDataUri: string) {
   try {
@@ -32,6 +36,16 @@ export async function getFeedbackAction(input: EvaluateCandidateResponseInput) {
     return evaluation;
   } catch (error) {
     console.error('Error evaluating candidate response:', error);
+    return null;
+  }
+}
+
+export async function getSuggestedAnswerAction(input: GenerateSuggestedAnswerInput) {
+  try {
+    const suggestedAnswer = await generateSuggestedAnswer(input);
+    return suggestedAnswer;
+  } catch (error) {
+    console.error('Error generating suggested answer:', error);
     return null;
   }
 }

@@ -11,6 +11,7 @@ export interface Answer {
   question: Question;
   transcript: string;
   evaluation: Evaluation | null;
+  suggestedAnswer: string | null;
 }
 
 export interface InterviewSession {

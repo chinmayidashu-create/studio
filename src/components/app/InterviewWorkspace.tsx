@@ -10,9 +10,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { useTextToSpeech } from '@/hooks/use-text-to-speech';
 import type { Answer, Evaluation, InterviewSession } from '@/lib/types';
-import { getFeedbackAction } from '@/lib/actions';
+import { getFeedbackAction, getSuggestedAnswerAction } from '@/lib/actions';
 import { FeedbackCard } from './FeedbackCard';
 import { MicWaveform } from '../icons';
+import { SuggestedAnswerCard } from './SuggestedAnswerCard';
 
 interface InterviewWorkspaceProps {
   session: InterviewSession;
@@ -26,6 +27,7 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState('');
   const [feedback, setFeedback] = useState<Evaluation | null>(null);
+  const [suggestedAnswer, setSuggestedAnswer] = useState<string | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   
   const handleTranscriptChange = useCallback((newTranscript: string) => {
@@ -53,7 +55,7 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
     }
     return () => cancelSpeech();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentQuestionIndex, currentQuestion, speak]); // cancelSpeech is stable
+  }, [currentQuestionIndex, currentQuestion]);
 
   const handleGetFeedback = async () => {
     if (userAnswer.trim().length < 10) {
@@ -62,18 +64,40 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
     }
     setIsEvaluating(true);
     setFeedback(null);
+    setSuggestedAnswer(null);
+
     try {
-      const result = await getFeedbackAction({
-        resume: session.resumeText,
-        question: currentQuestion.text,
-        response: userAnswer,
-      });
-      if (result) {
-        setFeedback(result.evaluation);
-        onAddAnswer(session.id, { question: currentQuestion, transcript: userAnswer, evaluation: result.evaluation });
+      const [feedbackResult, suggestedAnswerResult] = await Promise.all([
+        getFeedbackAction({
+          resume: session.resumeText,
+          question: currentQuestion.text,
+          response: userAnswer,
+        }),
+        getSuggestedAnswerAction({
+          resume: session.resumeText,
+          question: currentQuestion.text,
+        }),
+      ]);
+
+      if (feedbackResult) {
+        setFeedback(feedbackResult.evaluation);
       } else {
         throw new Error('Failed to get feedback from AI.');
       }
+      
+      if (suggestedAnswerResult) {
+        setSuggestedAnswer(suggestedAnswerResult.suggestedAnswer);
+      }
+
+      if (feedbackResult && suggestedAnswerResult) {
+         onAddAnswer(session.id, { 
+          question: currentQuestion, 
+          transcript: userAnswer, 
+          evaluation: feedbackResult.evaluation,
+          suggestedAnswer: suggestedAnswerResult.suggestedAnswer,
+        });
+      }
+
     } catch (error) {
       toast({ title: 'Evaluation Error', description: 'Could not get feedback. Please try again.', variant: 'destructive' });
     } finally {
@@ -89,6 +113,7 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
       setUserAnswer('');
       setSttTranscript('');
       setFeedback(null);
+      setSuggestedAnswer(null);
     }
   };
   
@@ -159,7 +184,7 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
               {isEvaluating ? <Loader2 className="animate-spin mr-2" /> : <Send className="mr-2"/>}
               Submit & Get Feedback
             </Button>
-           {feedback && (
+           {(feedback || suggestedAnswer) && (
              <Button onClick={handleNextQuestion} variant="secondary" className="w-full sm:w-auto">
                {isLastQuestion ? 'Finish Interview' : 'Next Question'}
              </Button>
@@ -173,6 +198,7 @@ export function InterviewWorkspace({ session, onUpdate, onAddAnswer }: Interview
           </div>
         )}
         
+        {suggestedAnswer && <SuggestedAnswerCard answer={suggestedAnswer} />}
         {feedback && <FeedbackCard evaluation={feedback} />}
       </div>
     </div>
